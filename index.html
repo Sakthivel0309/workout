@@ -1,0 +1,620 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SI Fitness Tracker – 3‑Month Transformation</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    *{font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial}
+    :root{--ring:rgba(59,130,246,.35)}
+    .card{ border:1px solid rgb(226 232 240); border-radius: 1rem; background: white; box-shadow: 0 1px 2px rgba(0,0,0,.03)}
+    .btn{ display:inline-flex; align-items:center; gap:.5rem; border:1px solid rgb(226 232 240); border-radius:.75rem; padding:.5rem 1rem; font-weight:600}
+    .btn-primary{ background:#2563eb; color:#fff; border-color:#1d4ed8}
+    .btn-primary:hover{ background:#1d4ed8}
+    .btn-secondary:hover{ background:#f8fafc}
+    .input{ width:100%; border:1px solid rgb(226 232 240); border-radius:.75rem; padding:.5rem .75rem; outline:none}
+    .input:focus{ box-shadow: 0 0 0 4px var(--ring) }
+    .chip{ padding:.125rem .5rem; font-size:.75rem; border-radius:999px; background:#f1f5f9; color:#475569 }
+    .tab-active{ background:#eff6ff; color:#1d4ed8; border-color:#bfdbfe }
+  </style>
+</head>
+<body class="bg-slate-50 min-h-screen">
+  <!-- Header -->
+  <header class="sticky top-0 z-30 backdrop-blur supports-[backdrop-filter]:bg-white/80 bg-white border-b border-slate-200">
+    <div class="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <div class="size-9 rounded-2xl bg-blue-600 grid place-items-center text-white font-bold">SI</div>
+        <div>
+          <h1 class="text-lg sm:text-xl font-extrabold tracking-tight">SI Fitness Tracker</h1>
+          <p class="text-xs text-slate-500 -mt-0.5">90‑day transformation • private to your device</p>
+        </div>
+      </div>
+      <div class="hidden sm:flex items-center gap-2">
+        <button id="exportBtn" class="btn btn-secondary" title="Download your data JSON">Export</button>
+        <label class="btn btn-secondary cursor-pointer" title="Restore from a JSON backup">
+          <input id="importInput" type="file" accept="application/json" class="hidden" />
+          Import
+        </label>
+        <button id="resetBtn" class="btn btn-secondary" title="Reset all data">Reset</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- App Shell -->
+  <main class="max-w-6xl mx-auto px-4 grid lg:grid-cols-12 gap-5 mt-5">
+    <!-- Sidebar Tabs -->
+    <aside class="lg:col-span-3">
+      <nav class="card p-3 sm:p-4 sticky top-20">
+        <h2 class="font-semibold text-slate-800 mb-3">Sections</h2>
+        <div id="tabs" class="grid gap-2">
+          <button data-tab="dashboard" class="btn btn-secondary justify-between tab-active">
+            Dashboard <span class="chip" id="daysLeftChip">-- days</span>
+          </button>
+          <button data-tab="workout" class="btn btn-secondary justify-between">Workout Plan <span class="chip">AM/PM</span></button>
+          <button data-tab="diet" class="btn btn-secondary justify-between">Diet Plan <span class="chip">High‑Protein</span></button>
+          <button data-tab="progress" class="btn btn-secondary justify-between">Progress Tracker <span class="chip">Charts</span></button>
+          <button data-tab="photos" class="btn btn-secondary justify-between">Photos <span class="chip">Weekly</span></button>
+          <button data-tab="settings" class="btn btn-secondary justify-between">Settings <span class="chip">Exam Date</span></button>
+        </div>
+      </nav>
+    </aside>
+
+    <!-- Content -->
+    <section class="lg:col-span-9 grid gap-5">
+      <!-- DASHBOARD -->
+      <section id="view-dashboard" class="card p-4 sm:p-6">
+        <div class="flex flex-col gap-4">
+          <div class="grid md:grid-cols-3 gap-4">
+            <div class="p-4 rounded-2xl bg-gradient-to-br from-blue-600 to-blue-500 text-white">
+              <div class="text-sm opacity-90">Days to SI Physical</div>
+              <div id="daysLeft" class="text-4xl font-extrabold tracking-tight">--</div>
+              <div id="targetDateLabel" class="text-xs mt-1 opacity-80">Set in Settings</div>
+            </div>
+            <div class="p-4 rounded-2xl bg-white border border-slate-200">
+              <div class="text-sm text-slate-500">Current Weight</div>
+              <div id="currentWeight" class="text-3xl font-bold">— kg</div>
+              <div class="text-xs text-slate-500 mt-1">Updated from latest log</div>
+            </div>
+            <div class="p-4 rounded-2xl bg-white border border-slate-200">
+              <div class="text-sm text-slate-500">Weekly Running Distance</div>
+              <div id="weeklyRun" class="text-3xl font-bold">— km</div>
+              <div class="text-xs text-slate-500 mt-1">Sum of last 7 days</div>
+            </div>
+          </div>
+
+          <div class="grid md:grid-cols-2 gap-4">
+            <div class="card p-4">
+              <div class="flex items-center justify-between mb-2">
+                <h3 class="font-semibold">Weight Trend</h3>
+                <span class="chip" id="bmiChip">BMI: —</span>
+              </div>
+              <canvas id="weightChart" height="140"></canvas>
+            </div>
+            <div class="card p-4">
+              <div class="flex items-center justify-between mb-2">
+                <h3 class="font-semibold">Running (km)</h3>
+                <span class="chip" id="streakChip">Streak: 0 days</span>
+              </div>
+              <canvas id="runChart" height="140"></canvas>
+            </div>
+          </div>
+
+          <div class="card p-4">
+            <h3 class="font-semibold mb-3">Today Checklist</h3>
+            <div class="grid md:grid-cols-2 gap-3">
+              <div>
+                <h4 class="text-sm font-semibold text-slate-600 mb-2">Morning</h4>
+                <ul class="space-y-2" id="amTasks"></ul>
+              </div>
+              <div>
+                <h4 class="text-sm font-semibold text-slate-600 mb-2">Evening</h4>
+                <ul class="space-y-2" id="pmTasks"></ul>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- WORKOUT -->
+      <section id="view-workout" class="card p-4 sm:p-6 hidden">
+        <div class="flex items-center justify-between mb-3">
+          <h2 class="text-xl font-bold">Workout Plan</h2>
+          <span id="weekLabel" class="chip">Week 1</span>
+        </div>
+        <p class="text-slate-600 mb-4">Auto‑progressing plan for 12 weeks. Complete at your pace. If something is too hard, do fewer reps but keep moving 💪</p>
+        <div class="grid md:grid-cols-2 gap-4">
+          <div class="card p-4">
+            <h3 class="font-semibold mb-2">Morning</h3>
+            <ul class="space-y-2" id="workoutAmList"></ul>
+          </div>
+          <div class="card p-4">
+            <h3 class="font-semibold mb-2">Evening</h3>
+            <ul class="space-y-2" id="workoutPmList"></ul>
+          </div>
+        </div>
+      </section>
+
+      <!-- DIET -->
+      <section id="view-diet" class="card p-4 sm:p-6 hidden">
+        <div class="flex items-center justify-between mb-3">
+          <h2 class="text-xl font-bold">Diet Plan</h2>
+          <div class="flex items-center gap-2">
+            <label class="text-sm">Vegetarian?</label>
+            <input id="vegToggle" type="checkbox" class="h-5 w-5">
+          </div>
+        </div>
+        <div class="grid md:grid-cols-2 gap-4">
+          <div class="card p-4">
+            <h3 class="font-semibold mb-2">Sample Day</h3>
+            <ul id="dietList" class="space-y-2"></ul>
+          </div>
+          <div class="card p-4">
+            <h3 class="font-semibold mb-2">Rules</h3>
+            <ul class="list-disc ml-5 text-slate-700 space-y-1">
+              <li>High protein every meal (eggs/paneer/dal/chicken/fish).</li>
+              <li>Cut sugar, fried food, and soft drinks.</li>
+              <li>3–4L water daily. Early dinner before 8 PM.</li>
+              <li>Plate method: 1/2 veggies, 1/4 protein, 1/4 carbs.</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <!-- PROGRESS -->
+      <section id="view-progress" class="card p-4 sm:p-6 hidden">
+        <h2 class="text-xl font-bold mb-3">Progress Tracker</h2>
+        <form id="logForm" class="grid md:grid-cols-5 gap-3 items-end">
+          <div>
+            <label class="text-sm">Date</label>
+            <input id="logDate" type="date" class="input" />
+          </div>
+          <div>
+            <label class="text-sm">Weight (kg)</label>
+            <input id="logWeight" type="number" step="0.1" class="input" placeholder="e.g., 82.5" />
+          </div>
+          <div>
+            <label class="text-sm">Chest (cm)</label>
+            <input id="logChest" type="number" step="0.1" class="input" placeholder="e.g., 100" />
+          </div>
+          <div>
+            <label class="text-sm">Waist (cm)</label>
+            <input id="logWaist" type="number" step="0.1" class="input" placeholder="e.g., 92" />
+          </div>
+          <div>
+            <label class="text-sm">Run (km)</label>
+            <input id="logRun" type="number" step="0.1" class="input" placeholder="e.g., 3.2" />
+          </div>
+          <div class="md:col-span-5">
+            <label class="text-sm">Notes</label>
+            <input id="logNotes" type="text" class="input" placeholder="How did today feel?" />
+          </div>
+          <div class="md:col-span-5">
+            <button class="btn btn-primary" type="submit">Add / Update Log</button>
+            <button id="clearTodayBtn" class="btn ml-2" type="button">Clear Today</button>
+          </div>
+        </form>
+
+        <div class="mt-6">
+          <h3 class="font-semibold mb-2">Your Entries</h3>
+          <div class="overflow-x-auto">
+            <table class="min-w-full text-sm">
+              <thead>
+                <tr class="text-left text-slate-600">
+                  <th class="py-2 pr-4">Date</th>
+                  <th class="py-2 pr-4">Weight</th>
+                  <th class="py-2 pr-4">Chest</th>
+                  <th class="py-2 pr-4">Waist</th>
+                  <th class="py-2 pr-4">Run (km)</th>
+                  <th class="py-2 pr-4">Notes</th>
+                  <th class="py-2 pr-4"></th>
+                </tr>
+              </thead>
+              <tbody id="logTable"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- PHOTOS -->
+      <section id="view-photos" class="card p-4 sm:p-6 hidden">
+        <div class="flex items-center justify-between mb-3">
+          <h2 class="text-xl font-bold">Progress Photos</h2>
+          <label class="btn">
+            <input id="photoInput" class="hidden" type="file" accept="image/*" />
+            Upload
+          </label>
+        </div>
+        <p class="text-slate-600 mb-4">Tip: take a photo weekly in the same light and pose.</p>
+        <div id="photoGrid" class="grid grid-cols-2 md:grid-cols-4 gap-3"></div>
+      </section>
+
+      <!-- SETTINGS -->
+      <section id="view-settings" class="card p-4 sm:p-6 hidden">
+        <h2 class="text-xl font-bold mb-4">Settings</h2>
+        <form id="settingsForm" class="grid md:grid-cols-3 gap-3">
+          <div>
+            <label class="text-sm">Your Name</label>
+            <input id="nameInput" class="input" placeholder="e.g., Sakthivel" />
+          </div>
+          <div>
+            <label class="text-sm">Exam / Target Date</label>
+            <input id="targetDate" type="date" class="input" />
+          </div>
+          <div>
+            <label class="text-sm">Height (cm)</label>
+            <input id="heightInput" type="number" step="0.1" class="input" placeholder="e.g., 173" />
+          </div>
+          <div>
+            <label class="text-sm">Target Weight (kg)</label>
+            <input id="targetWeight" type="number" step="0.1" class="input" placeholder="e.g., 72" />
+          </div>
+          <div class="md:col-span-3">
+            <button class="btn btn-primary" type="submit">Save Settings</button>
+          </div>
+        </form>
+
+        <div class="mt-6">
+          <h3 class="font-semibold mb-2">Backup</h3>
+          <p class="text-sm text-slate-600 mb-2">Data is stored only in this browser using LocalStorage. Use Export/Import (top‑right) to backup or move devices.</p>
+        </div>
+      </section>
+    </section>
+  </main>
+
+  <footer class="max-w-6xl mx-auto px-4 py-10 text-center text-xs text-slate-500">
+    Built for your private use • Stay consistent • Jai Hind 💙
+  </footer>
+
+  <script>
+    // ------- Storage Helpers -------
+    const KEY = 'siFT.data.v1';
+    const $ = (q) => document.querySelector(q);
+    const $$ = (q) => Array.from(document.querySelectorAll(q));
+
+    function loadData(){
+      const raw = localStorage.getItem(KEY);
+      if(!raw){
+        const target = new Date(); target.setDate(target.getDate()+90);
+        const init = { settings:{ name:'', targetDate: target.toISOString().slice(0,10), heightCm:'', targetWeight:'' }, logs:[], photos:[], tasks:{} };
+        localStorage.setItem(KEY, JSON.stringify(init));
+        return init;
+      }
+      try{ return JSON.parse(raw); }catch(e){ return {settings:{}, logs:[], photos:[], tasks:{}} }
+    }
+    function saveData(data){ localStorage.setItem(KEY, JSON.stringify(data)); }
+
+    let state = loadData();
+
+    // ------- Tabs -------
+    function showTab(tab){
+      $$('#tabs button').forEach(b=>b.classList.remove('tab-active'));
+      $(`#tabs button[data-tab="${tab}"]`).classList.add('tab-active');
+      $$('[id^="view-"]').forEach(v=>v.classList.add('hidden'));
+      $(`#view-${tab}`).classList.remove('hidden');
+      if(tab==='dashboard'){ renderDashboard(); }
+      if(tab==='workout'){ renderWorkout(); }
+      if(tab==='diet'){ renderDiet(); }
+      if(tab==='progress'){ renderProgress(); }
+      if(tab==='photos'){ renderPhotos(); }
+      if(tab==='settings'){ renderSettings(); }
+    }
+    $$('#tabs button').forEach(b=> b.addEventListener('click', ()=> showTab(b.dataset.tab)) );
+
+    // ------- Date Utils -------
+    function daysBetween(a,b){
+      const d1 = new Date(a), d2 = new Date(b);
+      return Math.ceil((d2 - d1) / (1000*60*60*24));
+    }
+
+    // ------- Dashboard -------
+    let weightChart, runChart;
+    function renderDashboard(){
+      const {settings, logs} = state;
+      const todayStr = new Date().toISOString().slice(0,10);
+
+      // Days left
+      const daysLeft = daysBetween(new Date(), settings.targetDate || todayStr);
+      $('#daysLeft').textContent = daysLeft >= 0 ? daysLeft : 0;
+      $('#daysLeftChip').textContent = (daysLeft>=0?daysLeft:0) + ' days';
+      $('#targetDateLabel').textContent = settings.targetDate ? `Target: ${settings.targetDate}` : 'Set in Settings';
+
+      // Current weight & weekly run
+      const sorted = [...logs].sort((a,b)=> a.date.localeCompare(b.date));
+      const latest = sorted[sorted.length-1];
+      $('#currentWeight').textContent = latest?.weight ? latest.weight + ' kg' : '— kg';
+
+      const last7 = logs.filter(l=> daysBetween(l.date, todayStr) <= 7 );
+      const weeklyRun = last7.reduce((s,l)=> s + (Number(l.runKm)||0), 0);
+      $('#weeklyRun').textContent = weeklyRun.toFixed(1) + ' km';
+
+      // BMI chip
+      const h = Number(settings.heightCm)||0; const w = Number(latest?.weight)||0;
+      const bmi = h? (w / Math.pow(h/100,2)) : 0;
+      $('#bmiChip').textContent = h? ('BMI: ' + bmi.toFixed(1)) : 'BMI: —';
+
+      // Streak chip
+      const daysSet = new Set(logs.map(l=>l.date));
+      let streak=0; let d = new Date();
+      for(let i=0;i<365;i++){
+        const s = d.toISOString().slice(0,10);
+        if(daysSet.has(s)) { streak++; d.setDate(d.getDate()-1); }
+        else break;
+      }
+      $('#streakChip').textContent = `Streak: ${streak} day${streak===1?'':'s'}`;
+
+      // Charts
+      const labels = sorted.map(l=> l.date);
+      const wdata = sorted.map(l=> Number(l.weight)||null);
+      const rdata = sorted.map(l=> Number(l.runKm)||0);
+
+      const wctx = document.getElementById('weightChart');
+      const rctx = document.getElementById('runChart');
+      if(weightChart) weightChart.destroy();
+      if(runChart) runChart.destroy();
+      weightChart = new Chart(wctx, { type:'line', data:{ labels, datasets:[{ label:'Weight (kg)', data:wdata }] }, options:{ responsive:true, plugins:{legend:{display:false}}, scales:{ y:{ ticks:{ callback:v=> v+ ' kg'} } } } });
+      runChart = new Chart(rctx, { type:'bar', data:{ labels, datasets:[{ label:'Run (km)', data:rdata }] }, options:{ responsive:true, plugins:{legend:{display:false}}, scales:{ y:{ ticks:{ callback:v=> v+ ' km'} } } } });
+
+      // Today checklist based on plan
+      const week = getCurrentWeek();
+      const plan = getPlanForWeek(week);
+      renderChecklist('#amTasks', plan.am, 'am');
+      renderChecklist('#pmTasks', plan.pm, 'pm');
+    }
+
+    function renderChecklist(selector, items, part){
+      const ul = $(selector); ul.innerHTML='';
+      const todayKey = new Date().toISOString().slice(0,10);
+      const done = state.tasks[todayKey]?.[part] || {};
+      items.forEach((txt, i)=>{
+        const li = document.createElement('li');
+        li.className = 'flex items-start gap-3';
+        const id = `${part}-${i}`;
+        li.innerHTML = `<input type="checkbox" ${done[id]? 'checked':''} class="mt-1 h-5 w-5" id="${id}"><label for="${id}" class="cursor-pointer">${txt}</label>`;
+        li.querySelector('input').addEventListener('change', (e)=>{
+          state.tasks[todayKey] = state.tasks[todayKey] || {am:{}, pm:{}};
+          state.tasks[todayKey][part][id] = e.target.checked;
+          saveData(state);
+        });
+        ul.appendChild(li);
+      });
+    }
+
+    // ------- Workout Plan -------
+    function getCurrentWeek(){
+      const start = new Date();
+      const day0 = new Date(start.getFullYear(), start.getMonth(), start.getDate());
+      const target = new Date(state.settings.targetDate || day0.toISOString().slice(0,10));
+      const total = 12; // 12 weeks plan
+      // assume we started 12 weeks before target
+      const startPlan = new Date(target); startPlan.setDate(startPlan.getDate() - total*7);
+      const w = Math.min(total, Math.max(1, Math.floor(daysBetween(startPlan, day0)/7)+1));
+      return w;
+    }
+    function getPlanForWeek(week){
+      // baseline reps
+      const base = [
+        { am:['5 min warm‑up jog','Push‑ups 3×10','Bodyweight Squats 3×15','Plank 3×30s','2 km easy run'],
+          pm:['3 km jog','Jumping Jacks 3×30','Mountain Climbers 3×20','Stretch 5 min'] },
+        { am:['5 min warm‑up jog','Push‑ups 3×12','Squats 3×18','Plank 3×35s','2.5 km easy run'],
+          pm:['3.5 km jog','Burpees 3×8','Dips (chair) 3×12','Stretch 5 min'] },
+        { am:['5 min warm‑up jog','Push‑ups 4×10','Squats 4×15','Plank 3×40s','3 km run (intervals)'],
+          pm:['4 km jog','Jump Rope 3×1 min','Mountain Climbers 3×25','Stretch 5 min'] },
+        { am:['Warm‑up','Push‑ups 4×12','Lunges 3×12/leg','Plank 3×45s','3.5 km run'],
+          pm:['4.5 km jog','Burpees 3×10','Dips 3×15','Stretch'] },
+        { am:['Warm‑up','Push‑ups 4×15','Squats 4×18','Plank 4×40s','4 km run'],
+          pm:['5 km jog','Jump Rope 3×90s','Mountain Climbers 3×30','Stretch'] },
+        { am:['Warm‑up','Push‑ups 4×15','Lunges 4×12/leg','Side Plank 3×30s/side','4.5 km run'],
+          pm:['5.5 km jog','Burpees 3×12','Dips 4×12','Stretch'] },
+        { am:['Warm‑up','Push‑ups 5×12','Squats 5×15','Plank 4×45s','5 km run'],
+          pm:['6 km jog','Hill sprints 6×20s','Mountain Climbers 4×20','Stretch'] },
+        { am:['Warm‑up','Diamond Push‑ups 4×10','Lunges 4×15/leg','Plank 4×50s','5.5 km run'],
+          pm:['6.5 km jog','Burpees 4×10','Dips 4×15','Stretch'] },
+        { am:['Warm‑up','Push‑ups 5×15','Squats 5×18','Plank 4×60s','6 km run'],
+          pm:['7 km jog','Fartlek 20 min','Mountain Climbers 4×25','Stretch'] },
+        { am:['Warm‑up','Push‑ups 5×15','Lunges 5×12/leg','Plank 5×45s','6.5 km run'],
+          pm:['7.5 km jog','Burpees 4×12','Dips 4×15','Stretch'] },
+        { am:['Warm‑up','Push‑ups 5×18','Squats 5×20','Plank 5×60s','7 km run'],
+          pm:['8 km jog','Hill sprints 8×20s','Mountain Climbers 4×30','Stretch'] },
+        { am:['Taper Week: Warm‑up','Push‑ups 3×12','Easy Squats 3×12','Plank 3×30s','3 km easy run'],
+          pm:['3–4 km easy jog','Light mobility','Early sleep','Hydrate well'] },
+      ];
+      const idx = Math.min(base.length, Math.max(1, week)) - 1;
+      return { am: base[idx].am, pm: base[idx].pm };
+    }
+    function renderWorkout(){
+      const w = getCurrentWeek();
+      $('#weekLabel').textContent = 'Week ' + w;
+      const plan = getPlanForWeek(w);
+      const am = $('#workoutAmList'); const pm = $('#workoutPmList');
+      am.innerHTML = ''; pm.innerHTML = '';
+      plan.am.forEach(t=> am.appendChild(makeLi(t)) );
+      plan.pm.forEach(t=> pm.appendChild(makeLi(t)) );
+    }
+    function makeLi(text){ const li = document.createElement('li'); li.className='flex items-start gap-2'; li.innerHTML=`<span class='chip mt-0.5'>•</span><span>${text}</span>`; return li; }
+
+    // ------- Diet Plan -------
+    function renderDiet(){
+      const veg = $('#vegToggle').checked;
+      const items = veg ? [
+        'Morning: 2 egg whites OR paneer bhurji + 1 fruit',
+        'Lunch: 1 cup rice + dal + sabzi + curd',
+        'Snack: Sprouts or peanuts handful',
+        'Dinner: 2 chapati + paneer/tofu + veggies',
+        'Hydration: 3–4L water, green tea ok'] : [
+        'Morning: 3 eggs (2 white + 1 whole) + 1 fruit',
+        'Lunch: 1 cup rice + dal + chicken/fish + veggies',
+        'Snack: Nuts (10–12 almonds) or sprouts',
+        'Dinner: 2 chapati + chicken/fish + veggies',
+        'Hydration: 3–4L water, green tea ok'];
+      const ul = $('#dietList'); ul.innerHTML=''; items.forEach(t=> ul.appendChild(makeLi(t)) );
+    }
+    $('#vegToggle').addEventListener('change', renderDiet);
+
+    // ------- Progress -------
+    function renderProgress(){ buildLogTable(); renderDashboard(); }
+
+    $('#logForm').addEventListener('submit', (e)=>{
+      e.preventDefault();
+      const date = $('#logDate').value || new Date().toISOString().slice(0,10);
+      const entry = {
+        date,
+        weight: $('#logWeight').value?.trim(),
+        chest: $('#logChest').value?.trim(),
+        waist: $('#logWaist').value?.trim(),
+        runKm: $('#logRun').value?.trim(),
+        notes: $('#logNotes').value?.trim()
+      };
+      const idx = state.logs.findIndex(l=> l.date===date);
+      if(idx>=0) state.logs[idx] = entry; else state.logs.push(entry);
+      saveData(state);
+      $('#logForm').reset();
+      $('#logDate').value = date; // keep date sticky
+      buildLogTable();
+      renderDashboard();
+    });
+    $('#clearTodayBtn').addEventListener('click', ()=>{
+      const date = $('#logDate').value || new Date().toISOString().slice(0,10);
+      state.logs = state.logs.filter(l=> l.date !== date);
+      saveData(state); buildLogTable(); renderDashboard();
+    });
+
+    function buildLogTable(){
+      const tbody = $('#logTable'); tbody.innerHTML='';
+      const rows = [...state.logs].sort((a,b)=> b.date.localeCompare(a.date));
+      rows.forEach(r=>{
+        const tr = document.createElement('tr');
+        tr.className='border-b last:border-0';
+        tr.innerHTML = `
+          <td class='py-2 pr-4 whitespace-nowrap'>${r.date}</td>
+          <td class='py-2 pr-4'>${r.weight||'—'}</td>
+          <td class='py-2 pr-4'>${r.chest||'—'}</td>
+          <td class='py-2 pr-4'>${r.waist||'—'}</td>
+          <td class='py-2 pr-4'>${r.runKm||'—'}</td>
+          <td class='py-2 pr-4 max-w-[280px] truncate' title='${r.notes||''}'>${r.notes||''}</td>
+          <td class='py-2 pr-4'>
+            <button class='btn btn-secondary text-xs' data-edit='${r.date}'>Edit</button>
+            <button class='btn text-xs ml-1' data-del='${r.date}'>Delete</button>
+          </td>`;
+        tbody.appendChild(tr);
+      });
+      // actions
+      tbody.querySelectorAll('[data-edit]').forEach(b=> b.addEventListener('click', ()=>{
+        const d = b.getAttribute('data-edit');
+        const r = state.logs.find(x=> x.date===d);
+        $('#logDate').value = r.date;
+        $('#logWeight').value = r.weight||'';
+        $('#logChest').value = r.chest||'';
+        $('#logWaist').value = r.waist||'';
+        $('#logRun').value = r.runKm||'';
+        $('#logNotes').value = r.notes||'';
+        showTab('progress');
+      }));
+      tbody.querySelectorAll('[data-del]').forEach(b=> b.addEventListener('click', ()=>{
+        const d = b.getAttribute('data-del');
+        if(confirm('Delete entry for '+d+'?')){
+          state.logs = state.logs.filter(x=> x.date!==d);
+          saveData(state); buildLogTable(); renderDashboard();
+        }
+      }));
+    }
+
+    // ------- Photos -------
+    function renderPhotos(){
+      const grid = $('#photoGrid'); grid.innerHTML='';
+      const items = [...state.photos].sort((a,b)=> b.date.localeCompare(a.date));
+      items.forEach(p=>{
+        const wrap = document.createElement('div');
+        wrap.className='card overflow-hidden';
+        wrap.innerHTML = `
+          <img src='${p.data}' alt='${p.caption||''}' class='w-full h-44 object-cover'>
+          <div class='p-2 text-xs flex items-center justify-between'>
+            <div>
+              <div class='font-semibold'>${p.date}</div>
+              <div class='text-slate-600 truncate max-w-[140px]' title='${p.caption||''}'>${p.caption||''}</div>
+            </div>
+            <button class='btn text-xs' data-remove='${p.id}'>Delete</button>
+          </div>`;
+        grid.appendChild(wrap);
+      });
+      grid.querySelectorAll('[data-remove]').forEach(b=> b.addEventListener('click', ()=>{
+        const id = b.getAttribute('data-remove');
+        state.photos = state.photos.filter(x=> x.id!==id);
+        saveData(state); renderPhotos();
+      }));
+    }
+    $('#photoInput')?.addEventListener('change', (e)=>{
+      const file = e.target.files[0]; if(!file) return;
+      const reader = new FileReader();
+      reader.onload = ()=>{
+        const dataUrl = reader.result;
+        const id = Math.random().toString(36).slice(2);
+        const date = new Date().toISOString().slice(0,10);
+        const caption = prompt('Caption (optional):')||'';
+        state.photos.push({ id, date, caption, data: dataUrl });
+        saveData(state); renderPhotos();
+      };
+      reader.readAsDataURL(file);
+      e.target.value = '';
+    });
+
+    // ------- Settings -------
+    function renderSettings(){
+      $('#nameInput').value = state.settings.name || '';
+      $('#targetDate').value = state.settings.targetDate || '';
+      $('#heightInput').value = state.settings.heightCm || '';
+      $('#targetWeight').value = state.settings.targetWeight || '';
+    }
+    $('#settingsForm').addEventListener('submit', (e)=>{
+      e.preventDefault();
+      state.settings.name = $('#nameInput').value.trim();
+      state.settings.targetDate = $('#targetDate').value || new Date().toISOString().slice(0,10);
+      state.settings.heightCm = $('#heightInput').value.trim();
+      state.settings.targetWeight = $('#targetWeight').value.trim();
+      saveData(state);
+      renderDashboard();
+      alert('Settings saved');
+    });
+
+    // ------- Backup: Export/Import/Reset -------
+    $('#exportBtn').addEventListener('click', ()=>{
+      const blob = new Blob([JSON.stringify(state, null, 2)], {type:'application/json'});
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'si-fitness-tracker-backup.json';
+      a.click();
+    });
+    $('#importInput').addEventListener('change', (e)=>{
+      const file = e.target.files[0]; if(!file) return;
+      const fr = new FileReader();
+      fr.onload = ()=>{
+        try{
+          const data = JSON.parse(fr.result);
+          if(!data || !data.logs || !data.settings) throw new Error('Invalid file');
+          state = data; saveData(state);
+          renderDashboard(); renderWorkout(); renderDiet(); renderProgress(); renderPhotos(); renderSettings();
+          alert('Import successful');
+        }catch(err){ alert('Import failed: '+err.message) }
+      };
+      fr.readAsText(file);
+      e.target.value = '';
+    });
+    $('#resetBtn').addEventListener('click', ()=>{
+      if(confirm('This will delete all data in this browser. Continue?')){
+        localStorage.removeItem(KEY);
+        state = loadData();
+        renderDashboard(); renderWorkout(); renderDiet(); renderProgress(); renderPhotos(); renderSettings();
+      }
+    });
+
+    // ------- Init -------
+    $('#logDate').value = new Date().toISOString().slice(0,10);
+    renderDiet();
+    showTab('dashboard');
+  </script>
+</body>
+</html>
